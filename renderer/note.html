@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'self'"
+    />
+    <title>Nota</title>
+    <link rel="stylesheet" href="common.css" />
+    <style>
+      body {
+        perspective: 800px;
+      }
+
+      /* El papel deja margen dentro de la ventana para que la caída y la sombra no se corten */
+      .sheet,
+      .puff {
+        position: absolute;
+        inset: 30px 28px 30px 28px;
+      }
+
+      .sheet {
+        display: flex;
+        flex-direction: column;
+        padding: 22px 14px 8px;
+        opacity: 0;
+        rotate: var(--tilt, 0deg);
+        transform-origin: 50% 40%;
+      }
+
+      /* ---------- Pegarse: cae desde la mano, se aplasta y rebota ---------- */
+      .sheet.slap {
+        animation: slap 0.78s both;
+      }
+
+      @keyframes slap {
+        0% {
+          opacity: 0;
+          transform: translate(-34px, -42px) scale(1.13) rotate(-7deg);
+          box-shadow: 0 46px 46px -14px rgba(0, 0, 0, 0.28);
+          animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.4);
+        }
+        14% {
+          opacity: 1;
+        }
+        52% {
+          transform: translate(0, 0) scale(0.96, 0.955) rotate(0.8deg);
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 3px 4px -2px rgba(0, 0, 0, 0.3);
+          animation-timing-function: cubic-bezier(0.3, 1.4, 0.6, 1);
+        }
+        74% {
+          transform: scale(1.012) rotate(-0.25deg);
+        }
+        100% {
+          opacity: 1;
+          transform: none;
+          box-shadow:
+            0 1px 1px rgba(0, 0, 0, 0.1),
+            0 12px 20px -10px rgba(0, 0, 0, 0.55),
+            inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+        }
+      }
+
+      .sheet.slap .tape {
+        animation: tape-on 0.34s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes tape-on {
+        0% { clip-path: inset(0 100% 0 0); transform: translateY(-7px) scale(1.08); opacity: 0.4; }
+        60% { clip-path: inset(0 0 0 0); transform: translateY(1px) scale(0.98); opacity: 1; }
+        100% { clip-path: inset(0 0 0 0); transform: none; opacity: 1; }
+      }
+
+      /* Onda de aire al tocar la pantalla */
+      .puff {
+        pointer-events: none;
+        border-radius: 6px;
+        border: 2px solid var(--c);
+        opacity: 0;
+      }
+
+      .puff.go {
+        animation: puff 0.6s 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      @keyframes puff {
+        0% { opacity: 0.7; transform: scale(0.98); }
+        100% { opacity: 0; transform: scale(1.16); }
+      }
+
+      /* ---------- Despegarse: se levanta desde la esquina y se va ---------- */
+      .sheet.peel {
+        animation: peel 0.6s both;
+        transform-origin: 20% 15%;
+      }
+
+      @keyframes peel {
+        0% {
+          opacity: 1;
+          transform: none;
+          animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+        }
+        38% {
+          opacity: 1;
+          transform: rotate3d(1, -1, 0, 32deg) translateZ(14px);
+          box-shadow: 18px 30px 30px -12px rgba(0, 0, 0, 0.35);
+          animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(20px, -70px) rotate3d(1, -1, 0, 58deg) rotate(9deg) scale(0.8);
+          box-shadow: 30px 50px 40px -12px rgba(0, 0, 0, 0);
+        }
+      }
+
+      /* Sombra que se forma bajo la esquina levantada */
+      .sheet::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(315deg, rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 55%);
+        opacity: 0;
+      }
+
+      .sheet.peel::after {
+        animation: shade 0.6s both;
+      }
+
+      @keyframes shade {
+        40% { opacity: 1; }
+        100% { opacity: 0.6; }
+      }
+
+      .grab {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 22px;
+        -webkit-app-region: drag;
+        cursor: grab;
+      }
+
+      .tape {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        width: 78px;
+        height: 22px;
+        margin-left: -39px;
+        rotate: -3deg;
+        background: rgba(255, 255, 255, 0.5);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+        -webkit-app-region: drag;
+        cursor: grab;
+      }
+
+      textarea {
+        flex: 1;
+        width: 100%;
+        resize: none;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--paper-ink);
+        font: inherit;
+        font-size: calc(var(--fs-note) + 1px);
+        line-height: 1.4;
+        outline: none;
+        user-select: text;
+      }
+
+      textarea[hidden] {
+        display: none;
+      }
+
+      .view {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        font-size: calc(var(--fs-note) + 1px);
+        line-height: 1.4;
+        color: var(--paper-ink);
+        cursor: text;
+        user-select: text;
+      }
+
+      .view::-webkit-scrollbar,
+      textarea::-webkit-scrollbar {
+        width: 0;
+      }
+
+      .foot {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 28px;
+        padding-right: 18px;
+      }
+
+      .when {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-family: var(--font-ui);
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--pen);
+        transition: opacity 0.18s;
+      }
+
+      .when .icon {
+        width: 14px;
+        height: 14px;
+        stroke-width: 2.1;
+      }
+
+      .tools {
+        position: absolute;
+        inset: 0 18px 0 -4px;
+        display: flex;
+        gap: 2px;
+        align-items: center;
+        opacity: 0;
+        translate: 0 4px;
+        transition: opacity 0.18s, translate 0.25s var(--ease-out);
+      }
+
+      body:hover .tools,
+      body:focus-within .tools {
+        opacity: 1;
+        translate: 0 0;
+      }
+
+      body:hover .when,
+      body:focus-within .when {
+        opacity: 0;
+      }
+
+      .tbtn {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border-radius: 7px;
+        color: var(--paper-ink-soft);
+        transition: background 0.15s, color 0.15s;
+      }
+
+      .tbtn:hover {
+        background: rgba(0, 0, 0, 0.08);
+        color: var(--paper-ink);
+      }
+
+      .tbtn[aria-pressed='true'] {
+        color: var(--pen);
+      }
+
+      .tbtn .icon {
+        width: 16px;
+        height: 16px;
+      }
+
+      .ink-check {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 70%;
+        height: 70%;
+        pointer-events: none;
+        stroke: var(--pen);
+        stroke-width: 7;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 130;
+        stroke-dashoffset: 130;
+        animation: draw 0.42s var(--ease-out) forwards;
+      }
+
+      @keyframes draw {
+        to { stroke-dashoffset: 0; }
+      }
+
+      /* Esquina doblada: arrastrar para cambiar el tamaño */
+      .corner {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 20px;
+        height: 20px;
+        cursor: nwse-resize;
+        background: linear-gradient(135deg, transparent 50%, rgba(0, 0, 0, 0.14) 50%, rgba(0, 0, 0, 0.05));
+        border-top-left-radius: 4px;
+        opacity: 0.35;
+        transition: opacity 0.2s;
+      }
+
+      body:hover .corner {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="puff c-limon" id="puff"></div>
+    <div class="sheet paper hand c-limon" id="sheet">
+      <span class="grab"></span>
+      <span class="tape" data-i18n-title="dragToMove"></span>
+      <div class="view" id="view"></div>
+      <textarea id="text" data-i18n-aria="noteText" spellcheck="false" hidden></textarea>
+      <div class="foot">
+        <span class="when" id="when"></span>
+        <div class="tools">
+          <button class="tbtn" id="b-done" data-i18n-title="markDone" data-i18n-aria="markDone"></button>
+          <button class="tbtn" id="b-top" data-i18n-title="alwaysOnTop" data-i18n-aria="alwaysOnTop"></button>
+          <button class="tbtn" id="b-back" data-i18n-title="unstickDesktop" data-i18n-aria="unstickDesktop"></button>
+        </div>
+      </div>
+      <span class="corner" id="corner" data-i18n-title="dragToResize"></span>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="common.js"></script>
+    <script src="note.js"></script>
+  </body>
+</html>

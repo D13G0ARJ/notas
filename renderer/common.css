@@ -1,0 +1,263 @@
+@import url('../node_modules/@fontsource-variable/shantell-sans/full.css');
+@import url('../node_modules/@fontsource-variable/figtree/wght.css');
+
+:root {
+  /* Barra de grafito */
+  --rail: #1d2129;
+  --rail-raise: #262b35;
+  --rail-hover: #2e3440;
+  --rail-line: rgba(255, 255, 255, 0.07);
+  --rail-text: #e9ebef;
+  --rail-muted: #8d94a3;
+  --rail-faint: #5c6372;
+
+  /* Papel */
+  --limon: #ffe07a;
+  --durazno: #ffc9a8;
+  --menta: #bdebcb;
+  --cielo: #bfddff;
+  --lila: #dccbff;
+  --hueso: #eceae4;
+  --paper-ink: #2a2722;
+  --paper-ink-soft: rgba(42, 39, 34, 0.62);
+
+  /* Tinta de bolígrafo */
+  --pen: #2f4bff;
+  --pen-soft: rgba(47, 75, 255, 0.12);
+
+  --alert: #ff8a5c;
+
+  --font-ui: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-hand: 'Shantell Sans Variable', 'Segoe Print', 'Segoe UI', sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
+  --paper-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--limon);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* El cursor de texto ya indica el foco al escribir sobre papel */
+textarea:focus-visible {
+  outline: none;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---------- Papel ---------- */
+.paper {
+  --c: var(--limon);
+  position: relative;
+  color: var(--paper-ink);
+  background-color: var(--c);
+  background-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.055), rgba(0, 0, 0, 0) 22px),
+    var(--paper-noise);
+  background-blend-mode: normal, soft-light;
+  border-radius: 2px 2px 3px 14px / 2px 2px 3px 6px;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.1),
+    0 12px 20px -10px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+.c-limon { --c: var(--limon); }
+.c-durazno { --c: var(--durazno); }
+.c-menta { --c: var(--menta); }
+.c-cielo { --c: var(--cielo); }
+.c-lila { --c: var(--lila); }
+.c-hueso { --c: var(--hueso); }
+
+.hand {
+  font-family: var(--font-hand);
+  font-variation-settings: 'INFM' 35, 'SPAC' 0;
+  font-weight: 450;
+}
+
+/* Puntos de color */
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  transition: transform 0.18s var(--ease-out);
+}
+
+.swatch:hover {
+  transform: scale(1.15);
+}
+
+.swatch[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.18),
+    0 0 0 2px var(--rail),
+    0 0 0 4px var(--c);
+}
+
+kbd {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------- Tamaño de letra ---------- */
+body {
+  --fs-note: 15px;
+}
+
+body[data-size='s'] {
+  --fs-note: 13.5px;
+}
+
+body[data-size='l'] {
+  --fs-note: 17px;
+}
+
+/* ---------- Tema claro ---------- */
+body[data-theme='light'] {
+  --rail: #f4f5f7;
+  --rail-raise: #ffffff;
+  --rail-hover: #e7e9ee;
+  --rail-line: rgba(20, 24, 33, 0.09);
+  --rail-text: #1d2129;
+  --rail-muted: #596070;
+  --rail-faint: #979eab;
+}
+
+body[data-theme='light'] :focus-visible {
+  outline-color: var(--pen);
+}
+
+body[data-theme='light'] .paper {
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.08),
+    0 10px 18px -10px rgba(30, 34, 45, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* ---------- Casillas y etiquetas dentro del papel ---------- */
+.line {
+  display: block;
+  white-space: pre-wrap;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 1px 0;
+  cursor: pointer;
+}
+
+.check .box {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 0.22em;
+  border-radius: 4px;
+  border: 1.6px solid rgba(42, 39, 34, 0.45);
+  transition: border-color 0.15s;
+}
+
+.check .box::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 4.5px;
+  height: 8.5px;
+  border: solid var(--pen);
+  border-width: 0 2.2px 2.2px 0;
+  rotate: 42deg;
+  scale: 0;
+  transition: scale 0.2s var(--ease-out);
+}
+
+.check.on .box {
+  border-color: var(--pen);
+}
+
+.check.on .box::after {
+  scale: 1;
+}
+
+.check.on .ctext {
+  color: var(--paper-ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 1.5px;
+}
+
+.check:hover .box {
+  border-color: var(--pen);
+}
+
+.tag {
+  color: var(--pen);
+  font-weight: 600;
+  cursor: pointer;
+}

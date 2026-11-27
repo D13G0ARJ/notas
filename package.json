@@ -1,0 +1,77 @@
+{
+  "name": "notas-app",
+  "version": "1.1.0",
+  "description": "Desktop sticky notes that actually remind you — natural-language reminders, Telegram sync, Windows.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "keywords": [],
+  "author": "D13G0ARJ",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "@fontsource-variable/shantell-sans": "^5.3.0",
+    "chrono-node": "^2.10.3"
+  },
+  "productName": "Notas",
+  "homepage": "https://github.com/D13G0ARJ/notas",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/D13G0ARJ/notas.git"
+  },
+  "build": {
+    "appId": "io.github.d13g0arj.notas",
+    "productName": "Notas",
+    "copyright": "Copyright © 2026 D13G0ARJ",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "assets/icon.png",
+      "assets/tray*.png",
+      "node_modules/**/*",
+      "!src/showcase.js"
+    ],
+    "protocols": [
+      {
+        "name": "Notas",
+        "schemes": [
+          "notas-app"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Notas",
+      "artifactName": "Notas-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'self'"
+    />
+    <title>Notas</title>
+    <link rel="stylesheet" href="common.css" />
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <button id="tab" class="tab" data-i18n-aria="openNotes" aria-expanded="false">
+      <span class="tab-paper"></span>
+      <span class="tab-count" id="tab-count"></span>
+    </button>
+
+    <aside id="panel" class="panel" data-i18n-aria="appTitle" aria-hidden="true">
+      <header class="head">
+        <div class="title-row"><h1 class="title" data-i18n="appTitle">Notas</h1><span class="dnd-badge" id="dnd-badge" hidden></span></div>
+        <div class="head-actions">
+          <button class="ibtn" id="btn-search" data-i18n-title="searchTitle" data-i18n-aria="search"></button>
+          <button class="ibtn" id="btn-lock" data-i18n-title="keepOpen" data-i18n-aria="keepOpen" aria-pressed="false"></button>
+          <button class="ibtn" id="btn-settings" data-i18n-title="settings" data-i18n-aria="settings"></button>
+        </div>
+      </header>
+
+      <div class="views">
+        <!-- Vista de notas -->
+        <section class="view view-notes" id="view-notes">
+          <div class="search" id="search" hidden>
+            <span class="search-ico"></span>
+            <input id="search-input" type="text" data-i18n-placeholder="searchPh" autocomplete="off" />
+          </div>
+
+          <form class="composer paper hand" id="composer" autocomplete="off">
+            <textarea
+              id="composer-input"
+              rows="1"
+              data-i18n-placeholder="composerPh"
+              data-i18n-aria="newNote"
+            ></textarea>
+            <div class="composer-foot">
+              <div class="swatches" id="composer-colors" role="group" data-i18n-aria="color"></div>
+              <span class="hint" id="composer-hint"><kbd>Enter</kbd> <span data-i18n="stick">pegar</span></span>
+            </div>
+            <div class="preview" id="composer-preview" hidden>
+              <span class="preview-text"></span>
+              <button type="button" class="preview-x" data-i18n-title="noReminder" data-i18n-aria="noReminder"></button>
+            </div>
+          </form>
+
+          <div class="list" id="list" tabindex="-1"></div>
+        </section>
+
+        <!-- Vista de ajustes -->
+        <section class="view view-settings" id="view-settings" aria-hidden="true">
+          <div class="settings-head">
+            <button class="ibtn" id="btn-back" data-i18n-aria="back"></button>
+            <h2 data-i18n="settings">Ajustes</h2>
+          </div>
+          <div class="settings-body" id="settings-body"></div>
+        </section>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </aside>
+
+    <div class="pop" id="pop" hidden></div>
+
+    <script src="i18n.js"></script>
+    <script src="common.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>
