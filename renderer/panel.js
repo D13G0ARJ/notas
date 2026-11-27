@@ -245,7 +245,9 @@
     if (S.parsed) {
       preview.hidden = false;
       const rep = S.parsed.repeat ? ', ' + repeatLabel(S.parsed.repeat).toLowerCase() : '';
-      $('.preview-text', preview).innerHTML = icon(S.parsed.repeat ? 'repeat' : 'bell') + escape(sentence(S.parsed.remindAt) + rep);
+      $('.preview-text', preview).innerHTML = S.parsed.startup
+        ? icon('power') + escape(t('startupPreview'))
+        : icon(S.parsed.repeat ? 'repeat' : 'bell') + escape(sentence(S.parsed.remindAt) + rep);
     } else {
       preview.hidden = true;
     }
@@ -332,6 +334,8 @@
     const progress = cl.total ? `<span class="progress${cl.done === cl.total ? ' full' : ''}">${cl.done}/${cl.total}</span>` : '';
     const meta = n.remindAt
       ? `<span class="when" title="${escape(repeatLabel(n.repeat))}">${icon(late ? 'bell' : n.repeat ? 'repeat' : 'clock')}${escape(when(n.remindAt))}</span>`
+      : n.onStartup
+      ? `<span class="when">${icon('power')}${escape(t('onStartup'))}</span>`
       : n.source === 'telegram'
       ? `<span class="from">${icon('phone')}${t('fromPhone')}</span>`
       : '';
@@ -561,6 +565,7 @@
       S.tag = chip.dataset.tag && S.tag !== chip.dataset.tag ? chip.dataset.tag : null;
       return render();
     }
+    if (e.target.closest('.note-text a.link')) return; // lo abre el navegador
     const tagInNote = e.target.closest('.note-text .tag');
     if (tagInNote) {
       S.tag = tagInNote.textContent.slice(1).toLowerCase();
@@ -798,16 +803,17 @@
       <h4>${t('remindMe')}</h4>
       <div class="quick">
         ${opts.map((o, i) => `<button data-i="${i}">${o[0]}<small>${o[1]}</small></button>`).join('')}
+        <button class="wide" data-startup aria-pressed="${!!n.onStartup}">${icon('power')}<span>${t('onStartup')}<small>${t('onStartupHint')}</small></span></button>
       </div>
       <input type="text" id="pop-when" placeholder="${t('typeWhenPh')}" autocomplete="off" />
-      <div class="parsed" id="pop-parsed">${n.remindAt ? escape(t('nowWhen', when(n.remindAt))) : ''}</div>
+      <div class="parsed" id="pop-parsed">${n.remindAt ? escape(t('nowWhen', when(n.remindAt))) : n.onStartup ? escape(t('nowWhen', t('onStartup').toLowerCase())) : ''}</div>
       <h4 class="sub">${t('repeatTitle')}</h4>
       <div class="repeat-row">
         ${[['', 'rNone'], ['daily', 'rDaily'], ['weekdays', 'rWeekdays'], ['weekly', 'rWeekly'], ['monthly', 'rMonthly']]
           .map(([v, k]) => `<button data-repeat="${v}" aria-pressed="${(n.repeat || '') === v}">${t(k)}</button>`)
           .join('')}
       </div>
-      ${n.remindAt ? `<button class="remove" id="pop-remove">${t('removeReminder')}</button>` : ''}`;
+      ${n.remindAt || n.onStartup ? `<button class="remove" id="pop-remove">${t('removeReminder')}</button>` : ''}`;
     placePop(anchor);
     pop.querySelectorAll('[data-repeat]').forEach((b) =>
       b.addEventListener('click', async () => {
@@ -826,7 +832,13 @@
       await window.api.update(id, patch);
       setTimeout(() => highlight(id), 450);
     };
-    pop.querySelectorAll('.quick button').forEach((b) => b.addEventListener('click', () => apply(opts[+b.dataset.i][2])));
+    pop.querySelectorAll('.quick button[data-i]').forEach((b) => b.addEventListener('click', () => apply(opts[+b.dataset.i][2])));
+    const applyStartup = async () => {
+      closePop();
+      await window.api.update(id, { onStartup: true });
+      setTimeout(() => highlight(id), 450);
+    };
+    $('[data-startup]', pop).addEventListener('click', applyStartup);
     const field = $('#pop-when', pop);
     const parsedEl = $('#pop-parsed', pop);
     let found = null;
@@ -836,14 +848,24 @@
       typeTimer = setTimeout(async () => {
         found = field.value.trim() ? await window.api.parse(field.value) : null;
         parsedEl.className = 'parsed' + (found ? ' ok' : '');
-        parsedEl.textContent = field.value.trim() ? (found ? sentence(found.remindAt) : t('badDate')) : '';
+        parsedEl.textContent = field.value.trim()
+          ? found
+            ? found.startup
+              ? t('startupPreview')
+              : sentence(found.remindAt)
+            : t('badDate')
+          : '';
       }, 140);
     });
     field.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && found) apply(found.remindAt, found.repeat);
+      if (e.key === 'Enter' && found) found.startup ? applyStartup() : apply(found.remindAt, found.repeat);
     });
     const rm = $('#pop-remove', pop);
-    if (rm) rm.addEventListener('click', () => apply(null));
+    if (rm)
+      rm.addEventListener('click', async () => {
+        if (n.onStartup) await window.api.update(id, { onStartup: false });
+        apply(null);
+      });
   }
 
   function openColorPop(id, anchor) {
@@ -864,6 +886,16 @@
         await window.api.update(id, { color: b.dataset.color });
       })
     );
+  }
+
+  function updText(u) {
+    if (!u || !u.enabled) return '';
+    if (u.state === 'checking') return t('updChecking');
+    if (u.state === 'downloading') return t('updDownloading', u.version);
+    if (u.state === 'ready') return t('updReady', u.version);
+    if (u.state === 'error') return t('updError');
+    if (u.state === 'latest') return t('updLatest');
+    return t('updAuto');
   }
 
   function openMorePop(id, anchor) {
@@ -1033,6 +1065,19 @@
         ${phone}
       </div>
 
+      <div class="set-group upd">
+        <div class="row">
+          <span class="row-label">${t('version', s.version)}<small id="upd-status">${updText(s.update)}</small></span>
+          ${
+            s.update && s.update.state === 'ready'
+              ? `<button class="btn" id="upd-go">${t('updRestart')}</button>`
+              : s.update && s.update.enabled
+              ? `<button class="btn ghost" id="upd-check" ${s.update.state === 'checking' || s.update.state === 'downloading' ? 'disabled' : ''}>${t('updCheck')}</button>`
+              : ''
+          }
+        </div>
+      </div>
+
       <div class="foot-links">
         <span>${t('localOnly')}</span>
         <button id="set-quit">${t('quit')}</button>
@@ -1070,6 +1115,15 @@
       })
     );
     $('#set-quit', box).addEventListener('click', () => window.api.quit());
+    const updGo = $('#upd-go', box);
+    if (updGo) updGo.addEventListener('click', () => window.api.updateInstall());
+    const updCheck = $('#upd-check', box);
+    if (updCheck)
+      updCheck.addEventListener('click', () => {
+        updCheck.disabled = true;
+        $('#upd-status', box).textContent = t('updChecking');
+        window.api.updateCheck();
+      });
     const connect = $('#tg-connect', box);
     if (connect) {
       const field = $('#tg-token', box);

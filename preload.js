@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('api', {
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   setTelegramToken: (t) => ipcRenderer.invoke('telegram:setToken', t),
   unlinkTelegram: () => ipcRenderer.invoke('telegram:unlink'),
+  updateInstall: () => ipcRenderer.invoke('update:install'),
+  updateCheck: () => ipcRenderer.invoke('update:check'),
   quit: () => ipcRenderer.invoke('app:quit'),
 
   on: (channel, fn) => {

@@ -46,6 +46,8 @@ window.UI = (() => {
     list: '<rect x="3.5" y="4.5" width="5" height="5" rx="1"/><path d="M4.8 16.8l1.4 1.4 2.6-2.8"/><path d="M12 7h8.5M12 17h8.5"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
     moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    power: '<path d="M12 3.5v7.5"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   };
 
@@ -132,8 +134,21 @@ window.UI = (() => {
     return [...out];
   }
 
+  // Enlaces: "https://..." o "www..." se pueden abrir con un clic (en el navegador)
+  const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<]+/gi;
+  function withLinks(html) {
+    return html.replace(URL_RE, (raw) => {
+      const tail = (raw.match(/[.,;:!?)\]]+$/) || [''])[0];
+      const url = tail ? raw.slice(0, -tail.length) : raw;
+      const href = /^www\./i.test(url) ? 'https://' + url : url;
+      let label = url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+      if (label.length > 34) label = label.slice(0, 32) + '…';
+      return `<a class="link" href="${href}" target="_blank" rel="noreferrer" title="${href}">${label}</a>${tail}`;
+    });
+  }
+
   function withTags(html) {
-    return html.replace(TAG_RE, (_m, pre, tag) => `${pre}<span class="tag">#${tag}</span>`);
+    return withLinks(html).replace(TAG_RE, (_m, pre, tag) => `${pre}<span class="tag">#${tag}</span>`);
   }
 
   function checklist(text) {

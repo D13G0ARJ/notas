@@ -14,6 +14,7 @@ const {
   powerMonitor,
 } = require('electron');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
 const store = require('./src/store');
 const dates = require('./src/dates');
@@ -38,6 +39,9 @@ let shortcutError = null;
 let quitting = false;
 let dndUntil = 0; // "No molestar" manual
 let fullscreenBusy = false; // un juego o presentación en pantalla completa
+let awaySince = 0; // desde cuándo no estás frente a la PC (0 = estás)
+let suspendedAt = 0; // cuándo se durmió la PC
+let update = { state: 'idle', version: null }; // actualizaciones automáticas
 
 // Modo de prueba: datos de ejemplo en carpeta aparte y capturas de pantalla
 const SHOT_DIR = process.env.NOTAS_SHOT || null;
@@ -73,9 +77,36 @@ function handleUrl(url) {
   const action = u.hostname || u.pathname.replace(/\//g, '');
   const id = u.searchParams.get('id');
   if (!id || !findNote(id)) return openPanel();
-  if (action === 'done') updateNote(id, { done: true });
-  else if (action === 'snooze') updateNote(id, { remindAt: Date.now() + (Number(u.searchParams.get('m')) || 10) * 60000 });
-  else openPanel(id);
+  if (action === 'done' || action === 'snooze') noteAction(action, id, Number(u.searchParams.get('m')) || 10);
+  else {
+    ack(id);
+    openPanel(id);
+  }
+}
+
+/** Hecho / posponer, desde la notificación de Windows o desde Telegram */
+function noteAction(action, id, minutes = 10) {
+  const n = findNote(id);
+  if (!n) return { gone: true };
+  if (action === 'done') {
+    if (n.done) return { already: true, note: n };
+    closeToast(id);
+    return { note: updateNote(id, { done: true }) };
+  }
+  if (action === 'snooze') {
+    closeToast(id);
+    return { note: updateNote(id, { remindAt: Date.now() + minutes * 60000, done: false }) };
+  }
+  return { note: n };
+}
+
+/** Ya viste el aviso: no hace falta repetirlo cuando vuelvas */
+function ack(id) {
+  const n = findNote(id);
+  if (n && !n.ack) {
+    n.ack = true;
+    store.save();
+  }
 }
 
 // ---------- Notas ----------
@@ -102,9 +133,11 @@ function createNote({ text, color, remindAt, parseDates = true, source = 'pc' })
   let when = remindAt || null;
   let repeat = null;
   let repeatDay = null;
+  let onStartup = false;
   if (parseDates && !when) {
     const p = dates.parse(t, new Date(), i18n.lang());
     if (p) {
+      onStartup = !!p.startup;
       when = p.remindAt;
       t = p.text;
       repeat = p.repeat || null;
@@ -122,6 +155,8 @@ function createNote({ text, color, remindAt, parseDates = true, source = 'pc' })
     remindAt: when,
     repeat,
     repeatDay,
+    onStartup,
+    startupSince: onStartup ? now : null,
     notified: false,
     phoneSent: false,
     pinned: false,
@@ -153,7 +188,18 @@ function updateNote(id, patch) {
   if ('remindAt' in patch) {
     n.notified = false;
     n.phoneSent = false;
+    n.ack = false;
+    n.renotified = false;
     if (!patch.remindAt) n.repeat = null;
+    else n.onStartup = false;
+  }
+  if ('onStartup' in patch) {
+    n.onStartup = !!patch.onStartup;
+    n.startupSince = n.onStartup ? Date.now() : null;
+    if (n.onStartup) {
+      n.remindAt = null;
+      n.repeat = null;
+    }
   }
   let rescheduled = false;
   if (patch.done && n.repeat && n.remindAt) {
@@ -193,7 +239,7 @@ function checkReminders() {
     if (!n.phoneSent) {
       n.phoneSent = true;
       changed = true;
-      telegram.send('⏰ ' + n.text);
+      telegram.sendReminder(n);
     }
     if (!n.notified && !quiet()) {
       n.notified = true;
@@ -225,6 +271,20 @@ function showToast(opts, onClick) {
     if (opts.toastXml) showToast({ title: opts.title, body: opts.body, icon: ICON }, onClick);
   });
   notif.show();
+  return notif;
+}
+
+const noteToasts = new Map(); // id de nota → notificación en pantalla
+function closeToast(id) {
+  const old = noteToasts.get(id);
+  noteToasts.delete(id);
+  if (old) {
+    try {
+      old.close();
+    } catch {
+      /* ya no estaba */
+    }
+  }
 }
 
 function fireReminder(n) {
@@ -242,8 +302,118 @@ function fireReminder(n) {
   </actions>
   <audio src="ms-winsoundevent:Notification.Reminder"/>
 </toast>`;
-  showToast({ title: t('notifTitle'), body: n.text, icon: ICON, toastXml }, () => openPanel(n.id));
+  closeToast(n.id);
+  const title = n.awayRefire ? t('notifWhileAway') : t('notifTitle');
+  n.firedAt = Date.now();
+  n.ack = false;
+  n.awayRefire = false;
+  const notif = showToast({ title, body: n.text, icon: ICON, toastXml: toastXml.replace(xml(t('notifTitle')), xml(title)) }, () => {
+    ack(n.id);
+    openPanel(n.id);
+  });
+  if (notif) noteToasts.set(n.id, notif);
   if (panel && !panel.isDestroyed()) panel.webContents.send('reminder:fired', n.id);
+}
+
+// ---------- Avisar cuando vuelvas ----------
+// Si un aviso salió mientras no estabas (PC bloqueada, dormida o sin tocar), se repite al volver.
+const AWAY_AFTER = 120; // segundos sin mouse ni teclado
+
+function markAway(since = Date.now()) {
+  if (!awaySince) awaySince = since;
+}
+
+function markBack() {
+  if (!awaySince) return;
+  const since = awaySince - 60000; // incluye lo que salió justo antes de que te fueras
+  awaySince = 0;
+  let changed = false;
+  for (const n of notes()) {
+    if (n.done || !n.notified || n.ack || n.renotified || !n.firedAt || n.firedAt < since) continue;
+    if (!n.remindAt || n.remindAt > Date.now()) continue;
+    n.renotified = true;
+    n.awayRefire = true;
+    n.notified = false; // checkReminders lo vuelve a mostrar (respeta "No molestar" y los juegos)
+    changed = true;
+  }
+  if (changed) {
+    store.save();
+    setTimeout(checkReminders, 1500);
+  }
+}
+
+function watchPresence() {
+  setInterval(() => {
+    const idle = powerMonitor.getSystemIdleTime();
+    if (idle >= AWAY_AFTER) markAway(Date.now() - idle * 1000);
+    else if (awaySince && idle < 5 && powerMonitor.getSystemIdleState(AWAY_AFTER) === 'active') markBack();
+  }, 5000);
+  powerMonitor.on('lock-screen', () => markAway());
+  powerMonitor.on('unlock-screen', () => setTimeout(markBack, 2000));
+  powerMonitor.on('suspend', () => {
+    suspendedAt = Date.now();
+    markAway();
+  });
+  powerMonitor.on('resume', () => {
+    // Dormida al menos 20 minutos cuenta como "prender la PC"
+    if (suspendedAt && Date.now() - suspendedAt >= 20 * 60000) fireStartupNotes(suspendedAt);
+    suspendedAt = 0;
+  });
+}
+
+// ---------- "Cuando prenda la PC" ----------
+function fireStartupNotes(before) {
+  let changed = false;
+  for (const n of notes()) {
+    if (!n.onStartup || n.done || !(n.startupSince < before)) continue;
+    n.onStartup = false;
+    n.startupSince = null;
+    n.remindAt = Date.now();
+    n.notified = false;
+    n.phoneSent = false;
+    n.ack = false;
+    n.renotified = false;
+    changed = true;
+  }
+  if (changed) {
+    commit();
+    setTimeout(checkReminders, 4000);
+  }
+}
+
+// ---------- Actualizaciones automáticas ----------
+let autoUpdater = null;
+function setupUpdates() {
+  if (!app.isPackaged || SHOT_DIR) return;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  const set = (patch) => {
+    update = { ...update, ...patch };
+    sendSettings();
+  };
+  autoUpdater.on('checking-for-update', () => update.state !== 'ready' && set({ state: 'checking' }));
+  autoUpdater.on('update-not-available', () => set({ state: 'latest' }));
+  autoUpdater.on('update-available', (info) => set({ state: 'downloading', version: info.version }));
+  autoUpdater.on('error', () => update.state !== 'ready' && set({ state: 'error' }));
+  autoUpdater.on('update-downloaded', (info) => {
+    set({ state: 'ready', version: info.version });
+    showToast({ title: t('updateReady', info.version), body: t('updateReadyBody'), icon: ICON }, installUpdate);
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 20000);
+  setInterval(check, 6 * 3600 * 1000);
+}
+
+function installUpdate() {
+  if (!autoUpdater || update.state !== 'ready') return;
+  quitting = true;
+  store.flush();
+  autoUpdater.quitAndInstall(true, true);
 }
 
 // ---------- Resumen de la mañana ----------
@@ -355,6 +525,7 @@ const telegram = new TelegramBridge({
     return n;
   },
   listPending: () => notes().filter((n) => !n.done),
+  onAction: (action, id, minutes) => noteAction(action, id, minutes),
   formatWhen: (ts) => dates.label(ts, i18n.lang()),
   onStatus: () => sendSettings(),
 });
@@ -375,6 +546,8 @@ function publicSettings() {
     hideTabFullscreen: s.hideTabFullscreen !== false,
     dndUntil,
     systemDark: nativeTheme.shouldUseDarkColors,
+    version: app.getVersion(),
+    update: { ...update, enabled: !!autoUpdater },
     telegram: {
       hasToken: !!getToken(),
       linked: !!s.telegram.chatId,
@@ -769,6 +942,31 @@ ipcMain.handle('telegram:unlink', async () => {
   return publicSettings();
 });
 ipcMain.handle('app:quit', () => app.quit());
+ipcMain.handle('update:install', () => installUpdate());
+ipcMain.handle('update:check', () => {
+  if (autoUpdater) autoUpdater.checkForUpdates().catch(() => {});
+});
+
+// Los enlaces de las notas se abren en el navegador, nunca dentro de la app
+function openExternalSafe(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol === 'http:' || u.protocol === 'https:') shell.openExternal(u.href);
+  } catch {
+    /* enlace inválido */
+  }
+}
+app.on('web-contents-created', (_e, wc) => {
+  wc.setWindowOpenHandler(({ url }) => {
+    openExternalSafe(url);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (ev, url) => {
+    if (url.startsWith('file:')) return;
+    ev.preventDefault();
+    openExternalSafe(url);
+  });
+});
 
 // ---------- Arranque ----------
 app.whenReady().then(() => {
@@ -799,6 +997,10 @@ app.whenReady().then(() => {
     setTimeout(() => maybeMorningSummary(), 8000);
     setInterval(() => maybeMorningSummary(), 60000);
     focusWatch.start();
+    watchPresence();
+    setupUpdates();
+    // Las notas "cuando prenda la PC" escritas antes de este encendido salen ahora
+    fireStartupNotes(Date.now() - os.uptime() * 1000);
     nativeTheme.on('updated', sendSettings);
     const url = process.argv.find((a) => a.startsWith(PROTOCOL + '://'));
     if (url) setTimeout(() => handleUrl(url), 1500);
@@ -814,7 +1016,8 @@ function internals() {
     get panel() { return panel; },
     get capture() { return capture; },
     floats, openPanel, openFloat, showCapture, globalShortcut, maybeMorningSummary,
-    sendSettings, summaryItems, handleUrl, dates, screen,
+    sendSettings, summaryItems, handleUrl, dates, screen, telegram, noteAction,
+    markAway, markBack, fireStartupNotes, checkReminders, noteToasts,
     shortcutError: () => shortcutError,
     quit: () => {
       quitting = true;

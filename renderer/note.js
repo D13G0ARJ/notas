@@ -41,6 +41,7 @@
 
   // Ver / editar: clic en el texto para escribir, clic en una casilla para marcarla
   view.addEventListener('click', async (e) => {
+    if (e.target.closest('a.link')) return; // lo abre el navegador
     const check = e.target.closest('.check');
     if (check && note) {
       check.classList.toggle('on');

@@ -79,12 +79,13 @@ class TelegramBridge {
       try {
         const updates = await this.call(
           'getUpdates',
-          { offset: this.h.getOffset(), timeout: 50, allowed_updates: ['message'] },
+          { offset: this.h.getOffset(), timeout: 50, allowed_updates: ['message', 'callback_query'] },
           this.abort.signal
         );
         for (const u of updates) {
           this.h.setOffset(u.update_id + 1);
           if (u.message) await this.handle(u.message).catch(() => {});
+          if (u.callback_query) await this.handleButton(u.callback_query).catch(() => {});
         }
         if (this.status.state === 'error') this.setStatus({ state: this.h.getChatId() ? 'linked' : 'waiting', error: null });
       } catch (e) {
@@ -130,7 +131,54 @@ class TelegramBridge {
     }
 
     const note = this.h.onText(text);
-    await this.send(note.remindAt ? t('tgSavedWhen', this.h.formatWhen(note.remindAt)) : t('tgSaved'));
+    await this.send(
+      note.remindAt ? t('tgSavedWhen', this.h.formatWhen(note.remindAt)) : note.onStartup ? t('tgSavedStartup') : t('tgSaved')
+    );
+  }
+
+  /** Aviso al celular con los mismos botones que en la PC */
+  async sendReminder(n) {
+    const id = this.h.getChatId();
+    if (!id || !this.h.getToken()) return;
+    try {
+      await this.call('sendMessage', {
+        chat_id: id,
+        text: '⏰ ' + n.text,
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: t('notifDone'), callback_data: 'done:' + n.id },
+              { text: '+10 min', callback_data: 'snooze10:' + n.id },
+              { text: t('notifHour'), callback_data: 'snooze60:' + n.id },
+            ],
+          ],
+        },
+      });
+    } catch (e) {
+      /* sin conexión: el aviso en la PC igual sale */
+    }
+  }
+
+  async handleButton(cq) {
+    const msg = cq.message;
+    const answer = (text) => this.call('answerCallbackQuery', { callback_query_id: cq.id, text }).catch(() => {});
+    if (!msg || msg.chat.id !== this.h.getChatId()) return answer();
+    const m = /^(done|snooze(\d+)):(.+)$/.exec(cq.data || '');
+    if (!m) return answer();
+    const res = this.h.onAction(m[2] ? 'snooze' : 'done', m[3], Number(m[2]) || 10);
+    let line;
+    if (res.gone) line = t('tgGone');
+    else if (res.already) line = t('tgAlready');
+    else if (m[2]) line = t('tgAckSnooze', this.h.formatWhen(res.note.remindAt));
+    else if (res.note && res.note.rescheduled) line = t('tgAckNext', this.h.formatWhen(res.note.remindAt));
+    else line = t('tgAckDone');
+    await answer(line);
+    // Se quita el teclado y queda escrito lo que hiciste
+    await this.call('editMessageText', {
+      chat_id: msg.chat.id,
+      message_id: msg.message_id,
+      text: (msg.text || '') + '\n\n' + line,
+    }).catch(() => {});
   }
 
   async send(text, chatId) {

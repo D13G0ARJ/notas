@@ -38,7 +38,9 @@
     const p = v.trim() && !skipDate ? await window.api.parse(v) : null;
     if (p) {
       const rep = p.repeat ? ', ' + repeatLabel(p.repeat).toLowerCase() : '';
-      previewText.innerHTML = icon(p.repeat ? 'repeat' : 'bell') + escape(sentence(p.remindAt) + rep);
+      previewText.innerHTML = p.startup
+        ? icon('power') + escape(window.I18N.t('startupPreview'))
+        : icon(p.repeat ? 'repeat' : 'bell') + escape(sentence(p.remindAt) + rep);
       preview.hidden = false;
     } else preview.hidden = true;
   }

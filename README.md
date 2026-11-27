@@ -36,7 +36,10 @@ You think *"I have to remember this tomorrow"*, and then you don't. Notas puts a
 `every monday at 9 take out the trash`, `every day`, `weekdays`, `on the 5th of every month`. Mark one done and Notas schedules the next one.
 
 ### Notifications you can act on
-Windows notifications come with **Done**, **+10 min** and **+1 hour** buttons, so you can handle a reminder without opening anything.
+Windows notifications come with **Done**, **+10 min** and **+1 hour** buttons, so you can handle a reminder without opening anything. If one goes off while you're away from the PC (locked, asleep or just not there), Notas shows it again when you come back.
+
+### "When I turn on my PC"
+Write `when I turn on my computer bring the charger` and the reminder waits for the next time you start the PC, with no fixed time.
 
 </td>
 <td width="50%">
@@ -67,10 +70,10 @@ The first time you use the PC each day, Notas shows you what's due today and wha
 When a game or video is full screen, reminders wait until you're done and the tab hides. Your phone still gets them on time. There's also a manual **Do not disturb** for 1 hour, 3 hours or until tomorrow, in the tray menu.
 
 ### From your phone, with Telegram
-Link your own Telegram bot in two minutes. Anything you send it becomes a note on your PC, and reminders reach your phone too. Send `/list` to see what's pending.
+Link your own Telegram bot in two minutes. Anything you send it becomes a note on your PC, and reminders reach your phone too, with the same Done / +10 min / +1 hour buttons. Send `/list` to see what's pending.
 
 ### Light or dark, small or large
-Dark, light or follow Windows. Three text sizes.
+Dark, light or follow Windows. Three text sizes. Links in your notes open in your browser with one click.
 
 </td>
 <td width="50%">
@@ -92,7 +95,7 @@ Dark, light or follow Windows. Three text sizes.
 2. Run it. The installer isn't code-signed yet, so Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**.
 3. A yellow tab appears on the right edge of your screen. That's Notas.
 
-Requires Windows 10 or 11 (64-bit).
+Requires Windows 10 or 11 (64-bit). Notas updates itself: new versions download in the background and install the next time you close it.
 
 ## How to use it
 
@@ -118,6 +121,7 @@ Requires Windows 10 or 11 (64-bit).
 | `every monday at 9 take out the trash` | `todos los lunes a las 9 sacar la basura` |
 | `water the plants every day at 8pm` | `regar las plantas todos los días a las 8` |
 | `pay the internet on the 5th of every month` | `pagar internet el 5 de cada mes` |
+| `when I turn on my computer bring the charger` | `cuando prenda la PC llevar el cargador` |
 
 A time with no AM/PM between 1 and 6 is read as afternoon, because nobody means *"call mom at 4 AM"*. A day with no time defaults to 9:00 AM.
 

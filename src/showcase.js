@@ -25,6 +25,9 @@ const SAMPLES = {
     typed: 'todos los lunes a las 9 sacar la basura',
     created: 'pasado mañana a las 5 llamar a mamá',
     createdText: 'Llamar a mamá',
+    startup: 'cuando prenda la PC llevar el cargador',
+    startupText: 'Llevar el cargador',
+    link: 'Ver el tutorial https://www.youtube.com/watch?v=abc123 antes de grabar',
   },
   en: {
     ideas: 'Setup video\n[x] Record the desk\n[ ] Edit the intro\n[ ] Upload to YouTube #projects',
@@ -42,6 +45,9 @@ const SAMPLES = {
     typed: 'every monday at 9 take out the trash',
     created: 'day after tomorrow at 5 call mom',
     createdText: 'Call mom',
+    startup: 'when I turn on my computer bring the charger',
+    startupText: 'Bring the charger',
+    link: 'Watch the tutorial https://www.youtube.com/watch?v=abc123 before recording',
   },
 };
 
@@ -196,6 +202,66 @@ async function run(x) {
   const rep = x.createNote({ text: T.typed });
   log('crear con repetición:', rep.repeat === 'weekly' ? 'OK' : 'FALLA');
   log('notas totales:', x.notes().length === before + 2 ? 'OK' : 'FALLA');
+
+  // "Cuando prenda la PC"
+  const st = x.createNote({ text: T.startup });
+  log('nota al prender la PC:', st.onStartup && !st.remindAt && st.text === T.startupText ? 'OK' : 'FALLA ' + JSON.stringify(st));
+  x.fireStartupNotes(st.startupSince - 1);
+  log('no sale antes de apagar:', find(st.id).onStartup ? 'OK' : 'FALLA');
+  x.fireStartupNotes(Date.now() + 1);
+  const fired = find(st.id);
+  log('sale al prender:', !fired.onStartup && fired.remindAt && fired.remindAt <= Date.now() ? 'OK' : 'FALLA');
+
+  // Avisar cuando vuelvas
+  x.checkReminders();
+  log('aviso mostrado:', find(st.id).notified && find(st.id).firedAt ? 'OK' : 'FALLA');
+  x.markAway(Date.now() - 5000);
+  x.markBack();
+  await wait(2500);
+  const again = find(st.id);
+  log('se repite al volver:', again.renotified && again.notified ? 'OK' : 'FALLA ' + JSON.stringify({ r: again.renotified, n: again.notified }));
+  x.markAway(Date.now() - 5000);
+  x.markBack();
+  await wait(2000);
+  log('solo se repite una vez:', !find(st.id).awayRefire ? 'OK' : 'FALLA');
+  x.handleUrl(`notas-app://open?id=${ids.bank}`);
+  log('abrir la notificación la marca como vista:', find(ids.bank).ack ? 'OK' : 'FALLA');
+
+  // Botones en Telegram (sin red: se intercepta la API)
+  const tg = x.telegram;
+  const calls = [];
+  const realCall = tg.call;
+  const tgSet = x.S().settings.telegram;
+  const prevChat = tgSet.chatId;
+  tgSet.chatId = 777;
+  tg.call = async (method, params) => {
+    calls.push({ method, params });
+    return {};
+  };
+  const hadToken = tg.h.getToken;
+  tg.h.getToken = () => 'test';
+  await tg.sendReminder(find(st.id));
+  const kb = calls[0] && calls[0].params.reply_markup && calls[0].params.reply_markup.inline_keyboard[0];
+  log('aviso al celular con botones:', kb && kb.length === 3 ? 'OK' : 'FALLA');
+  const msg = { chat: { id: 777 }, message_id: 5, text: '⏰ ' + st.text };
+  await tg.handleButton({ id: 'a', data: 'snooze10:' + st.id, message: msg });
+  const sn = find(st.id).remindAt - Date.now();
+  const edited = calls.find((c) => c.method === 'editMessageText');
+  log('botón +10 min en Telegram:', sn > 9 * 60000 && sn <= 10 * 60000 && edited ? 'OK' : 'FALLA');
+  await tg.handleButton({ id: 'b', data: 'done:' + st.id, message: msg });
+  log('botón Hecho en Telegram:', find(st.id).done ? 'OK' : 'FALLA');
+  calls.length = 0;
+  await tg.handleButton({ id: 'c', data: 'done:' + st.id, message: { ...msg, chat: { id: 999 } } });
+  log('Telegram ignora a otros:', !calls.some((c) => c.method === 'editMessageText') ? 'OK' : 'FALLA');
+  tg.call = realCall;
+  tg.h.getToken = hadToken;
+  tgSet.chatId = prevChat;
+
+  // Enlaces
+  const ln = x.createNote({ text: T.link });
+  await wait(700);
+  const href = await js(panel, `(document.querySelector('.note[data-id="${ln.id}"] a.link') || {}).href || ''`);
+  log('enlace en la nota:', href === 'https://www.youtube.com/watch?v=abc123' ? 'OK' : 'FALLA ' + href);
 
   // ---------- Composición para el README ----------
   await compose(out, raw, shots, lang, sf);

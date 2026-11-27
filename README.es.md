@@ -36,7 +36,10 @@ Piensas *"mañana tengo que acordarme de esto"*, y al final no te acuerdas. Nota
 `todos los lunes a las 9 sacar la basura`, `todos los días`, `entre semana`, `el 5 de cada mes`. Cuando lo marcas como hecho, Notas programa el siguiente.
 
 ### Notificaciones con botones
-Los avisos de Windows traen **Hecho**, **+10 min** y **+1 hora**, así lo resuelves sin abrir nada.
+Los avisos de Windows traen **Hecho**, **+10 min** y **+1 hora**, así lo resuelves sin abrir nada. Si un aviso sale cuando no estás en la PC (bloqueada, dormida o simplemente lejos), Notas te lo vuelve a mostrar cuando regresas.
+
+### "Cuando prenda la PC"
+Escribe `cuando prenda la PC llevar el cargador` y el aviso espera a la próxima vez que enciendas la computadora, sin hora fija.
 
 </td>
 <td width="50%">
@@ -67,10 +70,10 @@ La primera vez que usas la PC en el día, Notas te muestra lo que tienes para ho
 Cuando un juego o un video está en pantalla completa, los avisos esperan a que termines y la pestaña se esconde. Al celular te llegan igual, a su hora. También tienes **No molestar** manual por 1 hora, 3 horas o hasta mañana, desde el ícono junto al reloj.
 
 ### Desde el celular, con Telegram
-Conecta tu propio bot de Telegram en dos minutos. Lo que le escribas aparece como nota en la PC, y los avisos también te llegan al teléfono. Envía `/lista` para ver lo pendiente.
+Conecta tu propio bot de Telegram en dos minutos. Lo que le escribas aparece como nota en la PC, y los avisos también te llegan al teléfono, con los mismos botones Hecho / +10 min / +1 hora. Envía `/lista` para ver lo pendiente.
 
 ### Claro u oscuro, chico o grande
-Tema oscuro, claro o como Windows. Tres tamaños de letra.
+Tema oscuro, claro o como Windows. Tres tamaños de letra. Los enlaces de tus notas se abren en el navegador con un clic.
 
 </td>
 <td width="50%">
@@ -92,7 +95,7 @@ Tema oscuro, claro o como Windows. Tres tamaños de letra.
 2. Ábrelo. El instalador todavía no está firmado, así que Windows SmartScreen puede decir *"Windows protegió su PC"*. Haz clic en **Más información → Ejecutar de todas formas**.
 3. Aparece una pestaña amarilla en el borde derecho de la pantalla. Eso es Notas.
 
-Necesita Windows 10 u 11 (64 bits).
+Necesita Windows 10 u 11 (64 bits). Notas se actualiza sola: las versiones nuevas se descargan en segundo plano y se instalan la próxima vez que la cierres.
 
 ## Cómo se usa
 
@@ -118,6 +121,7 @@ Necesita Windows 10 u 11 (64 bits).
 | `todos los lunes a las 9 sacar la basura` | `every monday at 9 take out the trash` |
 | `regar las plantas todos los días a las 8` | `water the plants every day at 8pm` |
 | `pagar internet el 5 de cada mes` | `pay the internet on the 5th of every month` |
+| `cuando prenda la PC llevar el cargador` | `when I turn on my computer bring the charger` |
 
 Si escribes una hora del 1 al 6 sin decir de la mañana o de la tarde, Notas entiende que es de la tarde, porque nadie quiere *"llamar a mamá a las 4 de la madrugada"*. Si pones el día sin hora, te avisa a las 9:00.
 

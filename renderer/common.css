@@ -261,3 +261,17 @@ body[data-theme='light'] .paper {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Enlaces dentro de las notas */
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}

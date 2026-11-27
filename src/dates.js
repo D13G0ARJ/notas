@@ -54,6 +54,26 @@ const REPEAT_RULES = [
   { re: /\b(?:cada\s+semana|todas\s+las\s+semanas|semanalmente|every\s+week|weekly)\b/i, repeat: 'weekly' },
 ];
 
+// "cuando prenda la PC", "al encender la compu", "when I turn on my computer", "at startup"
+const DEVICE = String.raw`(?:la\s+|mi\s+|el\s+|the\s+|my\s+)?(?:pc|compu(?:tadora)?|computador|ordenador|laptop|port[áa]til|computer)`;
+const END = String.raw`(?=$|[\s,.;:!?])`;
+const STARTUP_RULES = [
+  new RegExp(String.raw`(?:^|\s)(?:cuando|al)\s+(?:vuelva\s+a\s+)?(?:prend[ae]r?|enciend[ae]|encender|abr[ae]r?|arranc[ae]r?|us[ae]r?)\s+` + DEVICE + END, 'i'),
+  new RegExp(String.raw`(?:^|\s)(?:when|next\s+time)\s+i\s+(?:turn\s+on|switch\s+on|start(?:\s+up)?|boot(?:\s+up)?|open|use)\s+` + DEVICE + END, 'i'),
+  new RegExp(String.raw`(?:^|\s)(?:at|on)\s+(?:next\s+)?(?:startup|boot)` + END, 'i'),
+];
+
+function detectStartup(text) {
+  for (const re of STARTUP_RULES) {
+    const m = text.match(re);
+    if (m) {
+      const lead = m[0].length - m[0].trimStart().length;
+      return { index: m.index + lead, length: m[0].length - lead };
+    }
+  }
+  return null;
+}
+
 function detectRepeat(text) {
   for (const rule of REPEAT_RULES) {
     const m = text.match(rule.re);
@@ -98,6 +118,10 @@ function next(ts, repeat, now = Date.now(), day = null) {
 function parse(input, now = new Date(), lang = 'es') {
   const text = String(input || '');
   if (!text.trim()) return null;
+  const st = detectStartup(text);
+  if (st) {
+    return { remindAt: null, startup: true, text: cleanText(text, st.index, st.length) || text, matched: text.substr(st.index, st.length) };
+  }
   const rep = detectRepeat(text);
   if (!rep) return parseOnce(text, now, lang);
 
